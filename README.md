@@ -149,6 +149,10 @@ Free tier limits:
 
 More than enough for this project.
 
+## What I'm proud of
+
+The prompt engineering iteration - starting with a basic prompt that had hallucination issues, then systematically fixing it by adding explicit constraints. The difference between v1 and v2 really shows how much careful prompting matters for RAG systems.
+
 ## Time spent
 
 About 6-7 hours total:
