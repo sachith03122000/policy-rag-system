@@ -317,8 +317,9 @@ If starting over, I'd:
 - Documentation thoroughness
 
 ⚠️ **Intentional limitations:**
-- Gemini API dependency (with simulation fallback)
-  - *Reason:* Free tier available; easy to swap LLM providers
+- Gemini 2.5 Flash Lite API dependency (with simulation fallback)
+  - *Reason:* Free tier available; fast & efficient model
+  - Direct REST API implementation for transparency
   - Fallback to simulated responses if no API key
 - Small document set (3 policies)
   - *Reason:* Proves concept; scales to 1000+ documents

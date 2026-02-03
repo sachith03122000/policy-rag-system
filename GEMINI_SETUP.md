@@ -1,6 +1,6 @@
 # Setting Up Google Gemini API
 
-This guide will help you set up the Google Gemini API for the RAG system.
+This guide will help you set up the Google Gemini 2.5 Flash Lite API for the RAG system using the REST API.
 
 ## Step 1: Get Your Free API Key
 
@@ -53,10 +53,20 @@ python rag_system.py
 
 You should see:
 ```
-✓ Gemini API configured successfully
+✓ Gemini API configured successfully (Model: Gemini 2.5 Flash Lite)
 ```
 
 If you see a warning instead, the system will fall back to simulated responses.
+
+### Why Gemini 2.5 Flash Lite?
+
+This model is chosen for optimal performance:
+- ✅ **Fastest response times** - Ideal for interactive Q&A
+- ✅ **Cost-effective** - Lower usage against API quotas
+- ✅ **High quality** - Still produces excellent results for RAG tasks
+- ✅ **Latest version** - Part of Gemini 2.5 family
+
+The system uses the REST API directly for maximum control and transparency.
 
 ## Gemini API Free Tier Limits
 

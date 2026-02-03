@@ -20,7 +20,7 @@ A Retrieval-Augmented Generation (RAG) system that answers questions about compa
 This project demonstrates a complete RAG pipeline using:
 - **Local embeddings** (sentence-transformers) - No API costs
 - **FAISS** for vector similarity search
-- **Google Gemini API** for LLM generation (generous free tier)
+- **Google Gemini 2.5 Flash Lite API** for LLM generation (generous free tier)
 - **Comprehensive evaluation** with 8 test questions
 - **Two prompt versions** showing iterative improvement
 
@@ -66,7 +66,7 @@ This project demonstrates a complete RAG pipeline using:
    This will install:
    - `sentence-transformers` - Local embeddings (no API needed)
    - `faiss-cpu` - Fast similarity search
-   - `google-generativeai` - Gemini API client
+   - `requests` - HTTP client for Gemini API calls
    - `python-dotenv` - Environment variable management
    - `langchain` - RAG framework components
 
@@ -91,7 +91,7 @@ This project demonstrates a complete RAG pipeline using:
 
 6. **Verify installation:**
    ```bash
-   python -c "import sentence_transformers; import faiss; import google.generativeai; print('All dependencies installed!')"
+   python -c "import sentence_transformers; import faiss; import requests; print('All dependencies installed!')"
    ```
 
 ### First Run

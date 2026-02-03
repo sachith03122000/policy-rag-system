@@ -13,7 +13,7 @@ import faiss
 from dataclasses import dataclass
 import re
 from dotenv import load_dotenv
-import google.generativeai as genai
+import requests
 
 # Load environment variables
 load_dotenv()
@@ -118,7 +118,9 @@ class RAGSystem:
         print(f"✓ Loaded embedding model: {embedding_model}")
 
         # Initialize Gemini if enabled
-        self.gemini_model = None
+        self.gemini_api_key = None
+        self.gemini_api_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
+
         if use_gemini:
             api_key = os.getenv("GOOGLE_API_KEY")
             if not api_key:
@@ -127,14 +129,8 @@ class RAGSystem:
                 print("  Falling back to simulated responses.")
                 self.use_gemini = False
             else:
-                try:
-                    genai.configure(api_key=api_key)
-                    self.gemini_model = genai.GenerativeModel('gemini-pro')
-                    print("✓ Gemini API configured successfully")
-                except Exception as e:
-                    print(f"⚠ Warning: Failed to initialize Gemini: {e}")
-                    print("  Falling back to simulated responses.")
-                    self.use_gemini = False
+                self.gemini_api_key = api_key
+                print("✓ Gemini API configured successfully (Model: Gemini 2.5 Flash Lite)")
 
         self.index: Optional[faiss.Index] = None
         self.embeddings: Optional[np.ndarray] = None
@@ -342,7 +338,7 @@ I don't have information about this in the available policies.
 
     def _call_llm(self, prompt: str, query: str, retrieved_docs: List[Tuple[Document, float]], version: str) -> str:
         """
-        Call LLM (Gemini or fallback to simulation) to generate answer.
+        Call LLM (Gemini REST API or fallback to simulation) to generate answer.
 
         Args:
             prompt: The formatted prompt with context and instructions
@@ -353,10 +349,49 @@ I don't have information about this in the available policies.
         Returns:
             Generated answer string
         """
-        if self.use_gemini and self.gemini_model:
+        if self.use_gemini and self.gemini_api_key:
             try:
-                response = self.gemini_model.generate_content(prompt)
-                return response.text
+                headers = {
+                    'Content-Type': 'application/json',
+                    'X-goog-api-key': self.gemini_api_key
+                }
+
+                payload = {
+                    "contents": [
+                        {
+                            "parts": [
+                                {
+                                    "text": prompt
+                                }
+                            ]
+                        }
+                    ]
+                }
+
+                response = requests.post(
+                    self.gemini_api_url,
+                    headers=headers,
+                    json=payload,
+                    timeout=30
+                )
+
+                if response.status_code == 200:
+                    result = response.json()
+                    # Extract text from response
+                    if 'candidates' in result and len(result['candidates']) > 0:
+                        candidate = result['candidates'][0]
+                        if 'content' in candidate and 'parts' in candidate['content']:
+                            parts = candidate['content']['parts']
+                            if len(parts) > 0 and 'text' in parts[0]:
+                                return parts[0]['text']
+
+                    print(f"⚠ Unexpected response format from Gemini API")
+                    return "[SIMULATED] " + self._simulate_llm_response(prompt, query, retrieved_docs, version)
+                else:
+                    print(f"⚠ Gemini API error: {response.status_code} - {response.text}")
+                    print("  Falling back to simulated response...")
+                    return "[SIMULATED] " + self._simulate_llm_response(prompt, query, retrieved_docs, version)
+
             except Exception as e:
                 print(f"⚠ Gemini API error: {e}")
                 print("  Falling back to simulated response...")
