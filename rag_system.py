@@ -1,6 +1,6 @@
 """
 RAG System for Policy Q&A
-Uses local embeddings (free) and Ollama (free local LLM)
+Uses local embeddings (free) and Google Gemini API (generous free tier)
 """
 
 import os
@@ -12,6 +12,11 @@ from sentence_transformers import SentenceTransformer
 import faiss
 from dataclasses import dataclass
 import re
+from dotenv import load_dotenv
+import google.generativeai as genai
+
+# Load environment variables
+load_dotenv()
 
 
 @dataclass
@@ -93,7 +98,7 @@ class RAGSystem:
     Uses local embeddings and FAISS for efficient similarity search.
     """
 
-    def __init__(self, data_dir: str = "data", embedding_model: str = "all-MiniLM-L6-v2"):
+    def __init__(self, data_dir: str = "data", embedding_model: str = "all-MiniLM-L6-v2", use_gemini: bool = True):
         """
         Initialize RAG system.
 
@@ -101,14 +106,35 @@ class RAGSystem:
             data_dir: Directory containing policy documents
             embedding_model: Sentence transformer model name
                            'all-MiniLM-L6-v2' is lightweight and fast (local, free)
+            use_gemini: Whether to use Gemini API for generation (default: True)
         """
         self.data_dir = Path(data_dir)
         self.documents: List[Document] = []
         self.chunker = DocumentChunker()
+        self.use_gemini = use_gemini
 
         print("Loading embedding model (this may take a moment on first run)...")
         self.embedding_model = SentenceTransformer(embedding_model)
         print(f"✓ Loaded embedding model: {embedding_model}")
+
+        # Initialize Gemini if enabled
+        self.gemini_model = None
+        if use_gemini:
+            api_key = os.getenv("GOOGLE_API_KEY")
+            if not api_key:
+                print("⚠ Warning: GOOGLE_API_KEY not found in environment variables.")
+                print("  Please set it in .env file or export GOOGLE_API_KEY='your_key'")
+                print("  Falling back to simulated responses.")
+                self.use_gemini = False
+            else:
+                try:
+                    genai.configure(api_key=api_key)
+                    self.gemini_model = genai.GenerativeModel('gemini-pro')
+                    print("✓ Gemini API configured successfully")
+                except Exception as e:
+                    print(f"⚠ Warning: Failed to initialize Gemini: {e}")
+                    print("  Falling back to simulated responses.")
+                    self.use_gemini = False
 
         self.index: Optional[faiss.Index] = None
         self.embeddings: Optional[np.ndarray] = None
@@ -217,8 +243,11 @@ QUESTION: {query}
 
 ANSWER:"""
 
+        # Generate answer using Gemini or simulation
+        answer = self._call_llm(prompt, query, retrieved_docs, version="v1")
+
         return {
-            "answer": "[SIMULATED] " + self._simulate_llm_response(prompt, query, retrieved_docs, version="v1"),
+            "answer": answer,
             "sources": [doc.source for doc, _ in retrieved_docs],
             "retrieved_chunks": len(retrieved_docs),
             "prompt_version": "v1",
@@ -270,8 +299,11 @@ ANSWER (use this format):
 
 **Note:** [Any important caveats or limitations, if applicable]"""
 
+        # Generate answer using Gemini or simulation
+        answer = self._call_llm(prompt, query, retrieved_docs, version="v2")
+
         return {
-            "answer": "[SIMULATED] " + self._simulate_llm_response(prompt, query, retrieved_docs, version="v2"),
+            "answer": answer,
             "sources": [doc.source for doc, _ in retrieved_docs],
             "retrieved_chunks": len(retrieved_docs),
             "prompt_version": "v2_improved",
@@ -308,10 +340,35 @@ I don't have information about this in the available policies.
             "note": "No relevant documents found (similarity threshold not met)"
         }
 
+    def _call_llm(self, prompt: str, query: str, retrieved_docs: List[Tuple[Document, float]], version: str) -> str:
+        """
+        Call LLM (Gemini or fallback to simulation) to generate answer.
+
+        Args:
+            prompt: The formatted prompt with context and instructions
+            query: Original user query
+            retrieved_docs: Retrieved document chunks
+            version: Prompt version ("v1" or "v2")
+
+        Returns:
+            Generated answer string
+        """
+        if self.use_gemini and self.gemini_model:
+            try:
+                response = self.gemini_model.generate_content(prompt)
+                return response.text
+            except Exception as e:
+                print(f"⚠ Gemini API error: {e}")
+                print("  Falling back to simulated response...")
+                return "[SIMULATED] " + self._simulate_llm_response(prompt, query, retrieved_docs, version)
+        else:
+            # Fallback to simulation
+            return "[SIMULATED] " + self._simulate_llm_response(prompt, query, retrieved_docs, version)
+
     def _simulate_llm_response(self, prompt: str, query: str, retrieved_docs: List[Tuple[Document, float]], version: str) -> str:
         """
         Simulate LLM response based on retrieved context.
-        In real implementation, this would call Ollama.
+        Used as fallback when Gemini API is not available.
 
         This simulation demonstrates the expected behavior.
         """

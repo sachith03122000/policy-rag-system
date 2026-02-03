@@ -280,7 +280,7 @@ Spent more time on prompt iteration than on retrieval algorithms, and prompt qua
 If starting over, I'd:
 1. Create evaluation set FIRST (TDD approach for prompts)
 2. Start with more diverse policy documents (different formats)
-3. Add Ollama integration from the start (instead of simulation)
+3. Test with multiple LLM providers (Gemini, OpenAI, Claude) for comparison
 
 ---
 
@@ -288,9 +288,9 @@ If starting over, I'd:
 
 ### Week 1 Priorities
 
-1. **Ollama Integration** - Replace simulated responses
-2. **Reranking** - Add cross-encoder stage
-3. **UI** - Simple Streamlit app for demos
+1. **Reranking** - Add cross-encoder stage for better precision
+2. **UI** - Simple Streamlit app for demos
+3. **Response Caching** - Cache common questions to reduce API calls
 
 ### Month 1 Priorities
 
@@ -317,8 +317,9 @@ If starting over, I'd:
 - Documentation thoroughness
 
 ⚠️ **Intentional limitations:**
-- Simulated LLM responses (not actual Ollama calls)
-  - *Reason:* Focus on prompt design; integration is trivial
+- Gemini API dependency (with simulation fallback)
+  - *Reason:* Free tier available; easy to swap LLM providers
+  - Fallback to simulated responses if no API key
 - Small document set (3 policies)
   - *Reason:* Proves concept; scales to 1000+ documents
 - No UI

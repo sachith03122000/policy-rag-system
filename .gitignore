@@ -9,6 +9,9 @@ env/
 ENV/
 .venv
 
+# Environment variables
+.env
+
 # Sentence Transformers Cache
 .cache/
 sentence_transformers/

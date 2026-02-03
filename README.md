@@ -20,7 +20,7 @@ A Retrieval-Augmented Generation (RAG) system that answers questions about compa
 This project demonstrates a complete RAG pipeline using:
 - **Local embeddings** (sentence-transformers) - No API costs
 - **FAISS** for vector similarity search
-- **Simulated LLM responses** (ready for Ollama integration)
+- **Google Gemini API** for LLM generation (generous free tier)
 - **Comprehensive evaluation** with 8 test questions
 - **Two prompt versions** showing iterative improvement
 
@@ -41,7 +41,7 @@ This project demonstrates a complete RAG pipeline using:
 
 - Python 3.8+
 - pip
-- (Optional) Ollama for actual LLM inference
+- Google Gemini API key (free tier available)
 
 ### Installation
 
@@ -66,17 +66,40 @@ This project demonstrates a complete RAG pipeline using:
    This will install:
    - `sentence-transformers` - Local embeddings (no API needed)
    - `faiss-cpu` - Fast similarity search
-   - `chromadb` - Vector database utilities
+   - `google-generativeai` - Gemini API client
+   - `python-dotenv` - Environment variable management
    - `langchain` - RAG framework components
 
-4. **Verify installation:**
+4. **Get your Gemini API key:**
+   - Visit: https://makersuite.google.com/app/apikey
+   - Click "Create API Key"
+   - Copy your key
+
+5. **Set up environment variables:**
    ```bash
-   python -c "import sentence_transformers; import faiss; print('All dependencies installed!')"
+   # Copy the example env file
+   cp .env.example .env
+
+   # Edit .env and add your API key
+   # GOOGLE_API_KEY=your_actual_api_key_here
+   ```
+
+   Or export directly:
+   ```bash
+   export GOOGLE_API_KEY='your_actual_api_key_here'
+   ```
+
+6. **Verify installation:**
+   ```bash
+   python -c "import sentence_transformers; import faiss; import google.generativeai; print('All dependencies installed!')"
    ```
 
 ### First Run
 
-The first time you run the system, it will download the embedding model (`all-MiniLM-L6-v2`, ~80MB). This is a one-time download.
+The first time you run the system, it will:
+1. Download the embedding model (`all-MiniLM-L6-v2`, ~80MB) - one-time download
+2. Connect to Gemini API (requires API key)
+3. If no API key is found, it will fall back to simulated responses
 
 ---
 
@@ -110,7 +133,7 @@ The first time you run the system, it will download the embedding model (`all-Mi
          ▼
 ┌─────────────────────────┐
 │  Generate Answer        │
-│  (with structured prompt)│
+│  (Gemini API)           │
 └────────┬────────────────┘
          │
          ▼
@@ -407,10 +430,10 @@ The system handles:
 
 ### Current Limitations
 
-1. **Simulated LLM Responses**
-   - **Current**: Pattern-matched responses for demonstration
-   - **Next Step**: Integrate with Ollama for real inference
-   - **How**: Replace `_simulate_llm_response()` with Ollama API call
+1. **Gemini API Dependency**
+   - **Current**: Uses Google Gemini API (generous free tier: 60 requests/minute)
+   - **Fallback**: Pattern-matched simulated responses when API key not available
+   - **Alternative**: Can easily swap to other LLMs (OpenAI, Anthropic, local models)
 
 2. **No Reranking**
    - **Issue**: FAISS returns by embedding similarity only
@@ -433,20 +456,7 @@ The system handles:
 
 #### High Priority
 
-1. **Ollama Integration** ⏱️ 1-2 hours
-   ```python
-   import requests
-
-   def call_ollama(prompt):
-       response = requests.post("http://localhost:11434/api/generate", json={
-           "model": "llama2",
-           "prompt": prompt,
-           "stream": False
-       })
-       return response.json()['response']
-   ```
-
-2. **Reranking Stage** ⏱️ 2-3 hours
+1. **Reranking Stage** ⏱️ 2-3 hours
    - Add cross-encoder after initial retrieval
    - Boost precision by 10-15%
 
@@ -512,7 +522,7 @@ assignment/
 2. **Comprehensive Evaluation**: 8 diverse questions covering edge cases
 3. **Explainability**: Every design decision documented with rationale
 4. **Production-Ready Code**: Clean, documented, type-hinted Python
-5. **Zero Cost**: Completely free to run (local embeddings + simulated responses)
+5. **Free to Use**: Gemini API free tier (60 req/min) + local embeddings = $0 for typical use
 
 ---
 

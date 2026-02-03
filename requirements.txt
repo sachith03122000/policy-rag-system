@@ -12,6 +12,9 @@ numpy==1.24.3
 pypdf==3.17.4
 python-dotenv==1.0.0
 
+# LLM Integration
+google-generativeai==0.3.2
+
 # Utilities
 tqdm==4.66.1
 colorama==0.4.6
